@@ -1,5 +1,5 @@
 {
-  "name": "ClaudePlanners",
+  "name": "claude-planners",
   "version": "1.0.0",
   "description": "Template-based plan creation with interactive refinement",
   "author": { "name": "saropatzi" },
