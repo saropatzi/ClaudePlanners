@@ -2,7 +2,7 @@
 name: plan-review
 description: Review an existing plan section-by-section, interactively or via automatic reviewer agent. Use when user wants to review a plan or invokes /plan-review.
 allowed-tools: [Read, Glob, Grep, Bash, Agent, Edit, Write]
-argument-hint: <path> [--auto]
+argument-hint: "<path> [--auto]"
 ---
 
 # ClaudePlanners — Plan Review

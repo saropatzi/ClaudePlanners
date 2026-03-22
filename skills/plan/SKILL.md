@@ -2,7 +2,7 @@
 name: plan
 description: Template-based plan creation with codebase exploration, structured Q&A, and iterative refinement. Use when user wants to create a plan or invokes /plan.
 allowed-tools: [Read, Glob, Grep, Bash, Agent, Edit, Write]
-argument-hint: [--template <file>] [--dir <path>]
+argument-hint: "[--template <file>] [--dir <path>]"
 ---
 
 # ClaudePlanners — Plan Creation Orchestrator

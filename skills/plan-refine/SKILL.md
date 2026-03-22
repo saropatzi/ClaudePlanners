@@ -2,7 +2,7 @@
 name: plan-refine
 description: Enrich specific tasks in an existing plan with verification criteria, files, and TDD indication. Use when user wants to refine plan tasks or invokes /plan-refine.
 allowed-tools: [Read, Glob, Grep, Bash, Agent, Edit, Write]
-argument-hint: <path> [task-numbers]
+argument-hint: "<path> [task-numbers]"
 ---
 
 # ClaudePlanners — Plan Refine
