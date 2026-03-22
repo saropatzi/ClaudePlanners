@@ -67,13 +67,16 @@ claude plugin add /path/to/ClaudePlanners
 ```
 1. INIT
    ├── Read planners.yml (if exists) → merge with defaults
-   ├── Determine template (CLI flag > planners.yml > .planners/template.md > built-in)
+   ├── Determine template (see Template Override section for precedence)
    ├── Read template to understand its sections
    └── Determine plan_dir (CLI flag > planners.yml > default=plans/)
 
 2. EXPLORE
-   └── Launch Agent to explore the codebase
-       (file structure, patterns, relevant dependencies)
+   └── Launch Agent (Explore subagent type) to explore the codebase
+       - Focus on files relevant to the user's stated scope (from step 1 or initial message)
+       - Discover: file structure, patterns, dependencies, conventions
+       - Produce a concise context summary (not a full file listing)
+       - For large repos: limit exploration to directories related to the scope
 
 3. Q&A
    ├── 5 base questions (scope, constraints, testing, approach, title)
@@ -81,14 +84,16 @@ claude plugin add /path/to/ClaudePlanners
    └── Additional questions derived from template sections not covered by the 5 base questions
 
 4. APPROACHES
-   └── Propose 2-3 approaches with trade-offs and recommendation
+   └── Propose 2-3 approaches with trade-offs and recommendation.
+       Present to user interactively. User selects one, or provides
+       a different direction via free-form input.
 
 5. DRAFT
    └── Launch plan-creator agent with:
        - template, Q&A answers, chosen approach, exploration findings
        - For each task: indicate TDD or non-TDD
-       - File structure mapping if plan touches >2-3 files
-       - Note on file mapping: for plans touching few files, this step
+       - File structure mapping if plan touches >3 files
+       - Note on file mapping: for plans touching 3 or fewer files, this step
          is not particularly relevant and can be brief
 
 6. REVIEW (automatic, loop max 3 iterations)
@@ -115,8 +120,8 @@ claude plugin add /path/to/ClaudePlanners
 Interactive section-by-section review of an existing plan, or automatic review via agent.
 
 **Arguments:**
-- `<path>` — path to the plan file. If omitted, uses the most recent plan in `plan_dir` by filename sort, then confirms with user: "Sto lavorando su `<path>`, è corretto?"
-- Error if no plan found.
+- `<path>` — path to the plan file. If omitted, uses the most recent plan in `plan_dir` by filesystem modification time, then confirms with user: "Working on `<path>`, correct?"
+- Error if no plan found in `plan_dir`.
 
 **Flags:**
 
@@ -128,7 +133,7 @@ Interactive section-by-section review of an existing plan, or automatic review v
 1. Determine the plan (argument > fallback with confirmation)
 2. Explore the codebase (Agent tool)
 3. Read the plan and identify sections
-4. For each section: show content, compare with current codebase, ask "Vuoi modificare qualcosa?"
+4. For each section: show content, compare with current codebase, ask if the user wants to modify anything
 5. Apply requested changes
 6. Save updated plan
 
@@ -142,12 +147,13 @@ Interactive section-by-section review of an existing plan, or automatic review v
 ### `/plan-refine <path> [task-numbers]` — Enrich Specific Tasks
 
 **Arguments:**
-- `<path>` — path to the plan file. If omitted, uses the most recent plan in `plan_dir` by filename sort, then confirms with user.
+- `<path>` — path to the plan file. If omitted, uses the most recent plan in `plan_dir` by filesystem modification time, then confirms with user.
 - `[task-numbers]` — comma-separated task numbers (e.g., `3,5`). If omitted, reviews all tasks.
 
 **Flow:**
 1. Determine the plan (argument > fallback with confirmation)
-2. If task numbers provided → only those tasks
+2. Explore the codebase (Agent tool — same as `/plan` and `/plan-review`)
+3. If task numbers provided → only those tasks
 3. If no task numbers → all tasks, one by one
 4. For each task: show description, ask if user wants to add:
    - Verification criteria ("after this task, what must be true?")
@@ -166,7 +172,7 @@ Interactive section-by-section review of an existing plan, or automatic review v
 - Receives template, Q&A answers, chosen approach, codebase exploration findings
 - Reads template sections and produces a plan following that structure
 - For each task: determines TDD (logic/behavior) vs non-TDD (setup/config/docs)
-- Includes file structure mapping if plan touches >2-3 files
+- Includes file structure mapping if plan touches >3 files
 - Derives additional questions from template sections if needed
 
 **Model:** opus (architectural reasoning for task decomposition)
@@ -182,7 +188,7 @@ Interactive section-by-section review of an existing plan, or automatic review v
 - **Feasibility** — unrealistic tasks? unverified assumptions?
 - **YAGNI** — superfluous tasks? gold plating?
 
-If the reviewer flags a scope issue, the flow returns to the user: "Il reviewer suggerisce di spezzare questo piano. Vuoi procedere così o preferisci mantenerlo unico?"
+If the reviewer flags a scope issue, the flow returns to the user with the suggestion to decompose. The user can accept the decomposition or proceed with a single plan.
 
 **Model:** opus (requires architectural judgment, not mechanical checklist)
 
@@ -193,6 +199,8 @@ Both agents are overridable per-repo:
 - `.planners/plan-reviewer.md` → replaces built-in plan-reviewer prompt
 
 Override replaces only the prompt body. `planners.yml` still controls model and other settings. If the override file contains a frontmatter `model` field, it takes precedence over `planners.yml`.
+
+**Model precedence:** override file frontmatter > `planners.yml` > plugin default (opus). Rationale: the override file is the most specific customization (written for a particular project's agent behavior), so its model choice should win. Same pattern as ClaudeReviewers.
 
 ## TDD vs Non-TDD Task Indication
 
@@ -285,9 +293,9 @@ Manual post-implementation actions (deploy, config, communication).
 
 After the draft is presented, the user can optionally review tasks in detail:
 
-1. Prompt: "Review dei task? (completa / task specifici / skip)"
-2. **completa** → iterate through every task one by one
-3. **task specifici** → "Quali task? (numeri)" → only those are reviewed
+1. Prompt: "Review tasks? (all / specific numbers / skip)"
+2. **all** → iterate through every task one by one
+3. **specific numbers** → user provides task numbers → only those are reviewed
 4. **skip** → proceed to save
 
 For each task in review, the user can:
@@ -327,6 +335,40 @@ Automatic exploration runs at the start of `/plan` and `/plan-review`:
 4. The summary informs the Q&A phase and the plan-creator agent
 
 The exploration happens before any questions are asked, so the Q&A can reference specific files and patterns found in the codebase.
+
+## Agent Invocation
+
+All agents are invoked as subagents via the Claude Code `Agent` tool. The orchestrator (`/plan` SKILL.md) manages the flow:
+
+- **Explore agent:** dispatched via `Agent` tool with `subagent_type: Explore`
+- **plan-creator:** dispatched via `Agent` tool with the prompt from `plan-creator.md` (or override). The orchestrator passes template, Q&A answers, approach, and exploration findings as context in the prompt.
+- **plan-reviewer:** dispatched via `Agent` tool with the prompt from `plan-reviewer.md` (or override). Receives the current draft as context.
+
+**Creator-reviewer loop:** The orchestrator manages state between iterations. After the reviewer returns issues, the orchestrator sends the issues + current draft to the creator for fixes, then re-dispatches the reviewer. The orchestrator tracks iteration count (max 3).
+
+**Configuration parsing:** `planners.yml` is read via the Read tool and parsed by the LLM in-context. No external YAML parser is needed.
+
+## Q&A Interaction Model
+
+Questions are asked **one at a time**, interactively. The orchestrator asks one question, waits for the user's response, then asks the next. The user responds with free-form text.
+
+The 5 base questions are always asked in order. Follow-up questions are asked after the base questions if the orchestrator identifies information gaps from the template sections.
+
+The orchestrator adapts to the user's language (responds in the same language the user uses).
+
+## Error Handling
+
+**Missing template file:** If `--template`, `planners.yml`, or `.planners/template.md` points to a file that doesn't exist, error with: "Template not found: `<path>`. Check the path in your --template flag or planners.yml."
+
+**Missing plan_dir:** If `plan_dir` doesn't exist, create it automatically (like ClaudeReviewers creates `reviews/`).
+
+**Review loop max iterations:** If the plan-reviewer still finds issues after 3 iterations, present the current draft to the user with the remaining issues: "The reviewer found issues that couldn't be resolved automatically: [list]. Please review and decide how to proceed."
+
+**User cancellation:** If the user cancels mid-flow (e.g., during Q&A), no plan file is saved. Any partial state is lost. The user can start over with `/plan`.
+
+**No plan found (plan-review/plan-refine):** If no plan exists in `plan_dir` and no path argument provided, error with: "No plan found in `<plan_dir>`. Create one with /plan first, or specify a path."
+
+**Agent model configuration:** The `model` field in agent frontmatter and `planners.yml` is passed to the `Agent` tool's `model` parameter. If the runtime doesn't support per-agent model selection, the session model is used as fallback and a warning is logged.
 
 ## Future Work
 
