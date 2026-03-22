@@ -327,7 +327,7 @@ Follow-up questions are derived by reading the template sections and identifying
 
 ## Codebase Exploration
 
-Automatic exploration runs at the start of `/plan` and `/plan-review`:
+Automatic exploration runs at the start of `/plan`, `/plan-review`, and `/plan-refine`:
 
 1. Launch an Agent with Explore subagent type
 2. The agent discovers: file structure, patterns, dependencies, conventions
