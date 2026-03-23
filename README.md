@@ -23,7 +23,7 @@ claude plugin add /path/to/ClaudePlanners
 ## Quick Start
 
 ```
-/plan
+/mplan
 ```
 
 The orchestrator will explore your codebase, ask you five structured questions one at a time, propose implementation approaches, generate a draft plan via the plan-creator agent, run it through automated review, and save the final plan to `plans/YYYY-MM-DD-<slug>.md`.
@@ -32,7 +32,7 @@ The orchestrator will explore your codebase, ask you five structured questions o
 
 ## Commands
 
-### `/plan` — Create a plan from scratch
+### `/mplan` — Create a plan from scratch
 
 **Flags:**
 
@@ -63,7 +63,7 @@ The orchestrator will explore your codebase, ask you five structured questions o
 
 ---
 
-### `/plan-review <path>` — Review an existing plan
+### `/mplan-review <path>` — Review an existing plan
 
 Section-by-section content review of an existing plan. This command reviews the plan's sections (Overview, Context, approach, etc.) against the current state of the codebase, not individual tasks.
 
@@ -89,7 +89,7 @@ Section-by-section content review of an existing plan. This command reviews the 
 
 1. Determine the plan.
 2. Explore the codebase.
-3. Launch the plan-reviewer agent (same review criteria as `/plan` step 6).
+3. Launch the plan-reviewer agent (same review criteria as `/mplan` step 6).
 4. Show the result to the user.
 5. If issues remain, fix and re-verify (loop, maximum three iterations).
 
@@ -99,7 +99,7 @@ Use the default interactive mode when you want to walk through the plan section 
 
 ---
 
-### `/plan-refine <path> [task-numbers]` — Enrich specific tasks
+### `/mplan-refine <path> [task-numbers]` — Enrich specific tasks
 
 Task-level enrichment of an existing plan. This command works at the individual task level, not at the section level. Use it to add verification criteria, file lists, and TDD indications to tasks after the plan has been created or reviewed.
 
@@ -119,9 +119,9 @@ Task-level enrichment of an existing plan. This command works at the individual 
    - Other modifications
 5. Save the updated plan.
 
-**When to use `/plan-review` vs `/plan-refine`:**
+**When to use `/mplan-review` vs `/mplan-refine`:**
 
-`/plan-review` examines the plan's high-level sections — Overview, Context, Development Approach, Testing Strategy, and similar — comparing them against the codebase to check accuracy and completeness at the structural level. `/plan-refine` goes one level deeper and focuses on individual tasks within the Implementation Steps, adding execution-time detail such as verification criteria, specific files, and TDD guidance. A typical workflow is: create with `/plan`, do a section-level sanity check with `/plan-review`, then enrich tasks for implementation with `/plan-refine`.
+`/mplan-review` examines the plan's high-level sections — Overview, Context, Development Approach, Testing Strategy, and similar — comparing them against the codebase to check accuracy and completeness at the structural level. `/mplan-refine` goes one level deeper and focuses on individual tasks within the Implementation Steps, adding execution-time detail such as verification criteria, specific files, and TDD guidance. A typical workflow is: create with `/mplan`, do a section-level sanity check with `/mplan-review`, then enrich tasks for implementation with `/mplan-refine`.
 
 ---
 
@@ -129,7 +129,7 @@ Task-level enrichment of an existing plan. This command works at the individual 
 
 ### plan-creator
 
-**File:** `skills/plan/agents/plan-creator.md`
+**File:** `skills/mplan/agents/plan-creator.md`
 
 **Model:** opus (architectural reasoning for task decomposition)
 
@@ -142,7 +142,7 @@ Task-level enrichment of an existing plan. This command works at the individual 
 
 ### plan-reviewer
 
-**File:** `skills/plan/agents/plan-reviewer.md`
+**File:** `skills/mplan/agents/plan-reviewer.md`
 
 **Model:** opus (requires architectural judgment, not a mechanical checklist)
 
@@ -208,7 +208,7 @@ The plan-creator adapts to whatever structure the template defines. Any markdown
 
 ### Default template structure
 
-The built-in template (`skills/plan/templates/default.md`) follows the ralphex-style structure:
+The built-in template (`skills/mplan/templates/default.md`) follows the ralphex-style structure:
 
 ```markdown
 ## Overview
@@ -309,9 +309,9 @@ Questions are asked one at a time. The orchestrator waits for the user's respons
 
 **Review loop exhaustion:** If the plan-reviewer still finds issues after three iterations, the current draft is presented to the user with a summary of the remaining issues: "The reviewer found issues that couldn't be resolved automatically: [list]. Please review and decide how to proceed."
 
-**User cancellation:** If the user cancels mid-flow (for example, during Q&A), no plan file is saved and any partial state is discarded. The user can start over with `/plan`.
+**User cancellation:** If the user cancels mid-flow (for example, during Q&A), no plan file is saved and any partial state is discarded. The user can start over with `/mplan`.
 
-**No plan found (`/plan-review` or `/plan-refine`):** If no plan exists in `plan_dir` and no path argument is provided, the command errors with: "No plan found in `<plan_dir>`. Create one with /plan first, or specify a path."
+**No plan found (`/mplan-review` or `/mplan-refine`):** If no plan exists in `plan_dir` and no path argument is provided, the command errors with: "No plan found in `<plan_dir>`. Create one with /mplan first, or specify a path."
 
 ---
 

@@ -1,6 +1,6 @@
 ---
-name: plan
-description: Template-based plan creation with codebase exploration, structured Q&A, and iterative refinement. Use when user wants to create a plan or invokes /plan.
+name: mplan
+description: Template-based plan creation with codebase exploration, structured Q&A, and iterative refinement. Use when user wants to create a plan or invokes /mplan.
 allowed-tools: [Read, Glob, Grep, Bash, Agent, Edit, Write]
 argument-hint: "[--template <file>] [--dir <path>]"
 ---
@@ -11,7 +11,7 @@ You are the orchestrator for a template-based plan creation system. Follow these
 
 ## Step 0: Parse Arguments
 
-Parse the arguments provided after `/plan`:
+Parse the arguments provided after `/mplan`:
 
 - `--template <file>`: Set TEMPLATE_PATH.
 - `--dir <path>`: Set PLAN_DIR.
@@ -23,7 +23,7 @@ Parse the arguments provided after `/plan`:
 Read `planners.yml` in the project root (if it exists). Use the Read tool. If the file doesn't exist, use all defaults.
 
 **Defaults:**
-- template: built-in `skills/plan/templates/default.md`
+- template: built-in `skills/mplan/templates/default.md`
 - plan_dir: `plans/`
 - agents.plan-creator.model: opus
 - agents.plan-reviewer.model: opus
@@ -79,7 +79,7 @@ Based on Q&A answers and exploration findings:
 
 ## Step 5: DRAFT
 
-1. Read the plan-creator agent prompt from `.planners/plan-creator.md` (if override exists) or built-in `skills/plan/agents/plan-creator.md`
+1. Read the plan-creator agent prompt from `.planners/plan-creator.md` (if override exists) or built-in `skills/mplan/agents/plan-creator.md`
 2. Launch plan-creator agent via Agent tool with resolved model
 3. Pass as context in the prompt:
    - Template content
@@ -90,7 +90,7 @@ Based on Q&A answers and exploration findings:
 
 ## Step 6: REVIEW (automatic, loop max 3)
 
-1. Read the plan-reviewer agent prompt from `.planners/plan-reviewer.md` (if override exists) or built-in `skills/plan/agents/plan-reviewer.md`
+1. Read the plan-reviewer agent prompt from `.planners/plan-reviewer.md` (if override exists) or built-in `skills/mplan/agents/plan-reviewer.md`
 2. Launch plan-reviewer agent via Agent tool with resolved model
 3. Pass current draft as context
 

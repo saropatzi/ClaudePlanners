@@ -1,6 +1,6 @@
 ---
-name: plan-refine
-description: Enrich specific tasks in an existing plan with verification criteria, files, and TDD indication. Use when user wants to refine plan tasks or invokes /plan-refine.
+name: mplan-refine
+description: Enrich specific tasks in an existing plan with verification criteria, files, and TDD indication. Use when user wants to refine plan tasks or invokes /mplan-refine.
 allowed-tools: [Read, Glob, Grep, Bash, Agent, Edit, Write]
 argument-hint: "<path> [task-numbers]"
 ---
@@ -23,7 +23,7 @@ Enrich specific tasks in an existing plan with verification criteria, files invo
   - If found: ask user "Working on `<path>`, correct?"
     - Yes: proceed
     - No: ask for correct path
-  - If not found: error "No plan found in `<plan_dir>`. Create one with /plan first, or specify a path."
+  - If not found: error "No plan found in `<plan_dir>`. Create one with /mplan first, or specify a path."
 
 ## Step 2: Explore Codebase
 
